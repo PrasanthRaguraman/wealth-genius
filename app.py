@@ -1,10 +1,23 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-from wealth_manager import RoboAdvisor  # Importing your AI brain
+import os
+import market_data_engine  # Import the data downloader
+from wealth_manager import RoboAdvisor
 
 # Page Config
 st.set_page_config(page_title="WealthGenius AI", page_icon="📈", layout="wide")
+
+# --- SELF-HEALING MECHANISM (Cloud Fix) ---
+# Check if data exists. If not, download it immediately.
+if not os.path.exists('data/market_history.csv'):
+    with st.spinner('🤖 First run detected. AI is downloading market data...'):
+        try:
+            market_data_engine.main()
+            st.success("Data downloaded successfully!")
+        except Exception as e:
+            st.error(f"Critical Error downloading data: {e}")
+            st.stop()
 
 # Custom CSS for that "Fintech" look
 st.markdown("""
@@ -38,7 +51,12 @@ def main():
     with col2:
         st.markdown(f"**System Status:** 🟢 Online")
 
-    advisor = get_advisor()
+    # Initialize Advisor (Safe now because data is guaranteed to exist)
+    try:
+        advisor = get_advisor()
+    except Exception as e:
+        st.error(f"AI Brain failed to load: {e}")
+        st.stop()
 
     # --- SIDEBAR: CLIENT PROFILE ---
     with st.sidebar:
